@@ -1,0 +1,71 @@
+name: Claude Voice
+version: "0.1.0"
+slug: claude_voice
+description: Claude Code, signed in with a Claude subscription, as a fast conversation agent for Assist
+arch:
+  - amd64
+init: false
+startup: application
+boot: auto
+# Host network, so the add-on reaches ha-mcp's in-process server on 127.0.0.1:9584 without
+# opening that server to the LAN, and serves Home Assistant on 127.0.0.1 only.
+host_network: true
+# Fires the claude_voice_reply event for answers that took longer than reply_timeout.
+homeassistant_api: true
+discovery:
+  - claude_voice
+options:
+  claude_token: ""
+  model: haiku
+  effort: low
+  instructions: ""
+  ha_mcp_url: ""
+  confirm_tools:
+    - "ha_config_remove_*"
+    - "ha_config_delete_*"
+    - "ha_remove_*"
+    - "ha_delete_file"
+    - "ha_restart"
+    - "ha_reload_core"
+    - "homeassistant.restart"
+    - "homeassistant.stop"
+    - "ha_manage_updates"
+    - "update.install"
+    - "ha_manage_hacs"
+    - "ha_manage_app"
+    - "hassio.*"
+    - "ha_set_integration"
+    - "ha_manage_backup"
+    - "ha_write_file"
+    - "ha_config_set_yaml"
+    - "ha_manage_security_policy"
+    - "ha_dev_manage_*"
+    - "ha_manage_custom_tool"
+    - "lock.*"
+    - "alarm_control_panel.*"
+    - "camera.*"
+    - "ha_get_camera_image"
+  reply_timeout: 25
+  still_working_message: "Sigo con ello; te aviso cuando termine."
+  error_message: "Lo siento, ahora mismo no puedo responder."
+  repo_url: ""
+  repo_branch: main
+  repo_deploy_key: ""
+  git_name: ""
+  git_email: ""
+schema:
+  claude_token: password
+  model: str
+  effort: list(low|medium|high|xhigh|max)
+  instructions: str
+  ha_mcp_url: password
+  confirm_tools:
+    - str
+  reply_timeout: int(5,120)
+  still_working_message: str
+  error_message: str
+  repo_url: str
+  repo_branch: str
+  repo_deploy_key: password
+  git_name: str
+  git_email: str

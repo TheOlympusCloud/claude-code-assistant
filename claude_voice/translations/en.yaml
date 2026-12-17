@@ -1,0 +1,40 @@
+configuration:
+  claude_token:
+    name: Claude token
+    description: Output of 'claude setup-token' on a computer signed in to your Claude subscription. Line breaks are ignored.
+  model:
+    name: Model
+    description: Claude model or alias (haiku, sonnet, opus, or a full model name). Haiku is the fastest.
+  effort:
+    name: Effort
+    description: How much Claude thinks before answering. low is the fastest.
+  instructions:
+    name: Instructions
+    description: Extra instructions for the assistant (personality, house rules). Use Edit in YAML for several lines.
+  ha_mcp_url:
+    name: ha-mcp URL
+    description: Direct connect URL of the HA-MCP Server, with 127.0.0.1 as host, e.g. http://127.0.0.1:9584/private_... It is a credential.
+  confirm_tools:
+    name: Ask before
+    description: Tools, services or entities (wildcards allowed) that need a spoken yes, e.g. ha_restart, lock.*, switch.server_plug.
+  reply_timeout:
+    name: Reply timeout (seconds)
+    description: After this, the assistant says the still-working message; the answer comes later as the claude_voice_reply event.
+  still_working_message:
+    name: Still-working message
+    description: Spoken when an answer takes longer than the reply timeout.
+  error_message:
+    name: Error message
+    description: Spoken when Claude cannot answer.
+  repo_url:
+    name: Knowledge repository (SSH URL)
+    description: Cloned into the add-on's storage, readable and editable by Claude. Leave empty for none.
+  repo_branch:
+    name: Branch
+  repo_deploy_key:
+    name: Deploy key
+    description: Private SSH key whose public half is a deploy key with write access on the repository. Without it, notes stay local.
+  git_name:
+    name: Commit name
+  git_email:
+    name: Commit email
