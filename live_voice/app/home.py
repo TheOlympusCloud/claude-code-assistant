@@ -119,8 +119,11 @@ class Home:
         mid = next(self._ids)
         future = asyncio.get_running_loop().create_future()
         self._waiting[mid] = future
-        await ws.send_json({**message, "id": mid})
-        reply = await asyncio.wait_for(future, 20)
+        try:
+            await ws.send_json({**message, "id": mid})
+            reply = await asyncio.wait_for(future, 20)
+        finally:
+            self._waiting.pop(mid, None)
         if not reply.get("success"):
             raise HomeError((reply.get("error") or {}).get("message", "request failed"))
         return reply.get("result")

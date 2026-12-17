@@ -40,6 +40,7 @@ class Codex:
         self.tool_handler: ToolHandler | None = None
         self._proc: asyncio.subprocess.Process | None = None
         self._tasks: list[asyncio.Task] = []
+        self._answers: set[asyncio.Task] = set()  # the loop keeps only weak references to tasks
         self.closed = asyncio.Event()
 
     async def start(self, version: str) -> None:
@@ -122,7 +123,9 @@ class Codex:
                 except ValueError:
                     continue
                 if "method" in message and "id" in message:
-                    asyncio.create_task(self._answer(message))
+                    task = asyncio.create_task(self._answer(message))
+                    self._answers.add(task)
+                    task.add_done_callback(self._answers.discard)
                 elif "method" in message:
                     for listener in list(self._listeners):
                         try:

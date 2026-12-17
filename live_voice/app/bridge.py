@@ -202,6 +202,7 @@ class Assistant:
         self.busy = False
         self.login: tuple[str, str] | None = None  # the device code's URL and code while a sign-in waits
         self.package: tuple[Path, str] | None = None  # the plugin's package and its key's fingerprint
+        self.tasks: set[asyncio.Task] = set()  # the loop keeps only weak references to tasks
         codex.tool_handler = self.run_tool
 
     async def run_tool(self, params: dict) -> dict:
@@ -240,11 +241,22 @@ class Assistant:
         await self.home.notify(NOTIFICATION, "Live Voice", note)
 
     async def talk(self) -> str | None:
-        """start a conversation on the Echo; a sentence to say instead when it cannot start"""
+        """Start a conversation on the Echo, or return the sentence to say when it cannot start."""
         if self.busy:
             return None
         if not self.account:
             return self.opts.text("signin")
+        self.busy = True  # before the first await: a second wake word meanwhile starts no second call
+        try:
+            sentence = await self._start()
+        except BaseException:
+            self.busy = False
+            raise
+        if sentence:
+            self.busy = False
+        return sentence
+
+    async def _start(self) -> str | None:
         try:
             service = await self.home.find_service("esphome", TALK_SERVICE)
         except (HomeError, OSError, TimeoutError) as err:
@@ -258,7 +270,6 @@ class Assistant:
                 "No Echo has the live voice plugin yet. Install it from the Live Voice app's page.",
             )
             return self.opts.text("plugin")
-        self.busy = True
         speaker: list[Speaker] = []
         call = Call(
             self.codex,
@@ -271,7 +282,6 @@ class Assistant:
         try:
             await call.start()
         except CallError as err:
-            self.busy = False
             reason = str(err)[:300]
             if err.no_access:
                 await self.problem(
@@ -289,10 +299,11 @@ class Assistant:
         except (HomeError, OSError, TimeoutError) as err:
             self.echo.forget(key)
             await call.stop()
-            self.busy = False
             await self.problem(f"The Echo's plugin did not take the call ({err})", "The Echo did not take the call.")
             return self.opts.text("failed")
-        asyncio.create_task(self.converse(call, link, key, speaker))
+        task = asyncio.create_task(self.converse(call, link, key, speaker))
+        self.tasks.add(task)
+        task.add_done_callback(self.tasks.discard)
         return None
 
     async def converse(self, call: Call, link: asyncio.Future, key: str, speaker: list[Speaker]) -> None:

@@ -236,6 +236,15 @@ async def test_the_wake_word_starts_a_live_call_whose_audio_crosses_both_ways(ri
     await until(lambda: r.requests("thread/realtime/stop") and not r.assistant.busy)  # the Echo hung up
 
 
+async def test_two_wake_words_at_once_start_one_call(rig):
+    r = await rig("ok")
+    replies = await asyncio.gather(*(ask(r.wyoming_port, Transcript(text="live voice")) for _ in range(2)))
+    assert all(Handled.is_type(reply.type) for reply in replies)
+    await asyncio.wait_for(r.ha.echo.done.wait(), 20)
+    assert len([c for c in r.ha.calls if c["domain"] == "esphome"]) == 1
+    assert len(r.requests("thread/start")) == 1
+
+
 async def test_an_account_without_live_voice_says_so_once_in_the_log_aloud_and_in_home_assistant(rig, caplog):
     r = await rig("no_access")
     caplog.set_level(logging.INFO)
