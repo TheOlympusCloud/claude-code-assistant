@@ -1,0 +1,17 @@
+{
+  "config": {
+    "step": {
+      "hassio_confirm": {
+        "title": "Claude Voice",
+        "description": "Use the Claude Voice add-on as a conversation agent? Afterwards, pick **Claude Voice** as the conversation agent of a voice assistant under Settings > Voice assistants."
+      }
+    },
+    "error": {
+      "cannot_connect": "The Claude Voice add-on does not answer. Check that it is running and look at its log."
+    },
+    "abort": {
+      "already_configured": "Claude Voice is already set up.",
+      "start_addon": "Start the Claude Voice add-on first. Home Assistant then offers this integration under Settings > Devices & services > Discovered."
+    }
+  }
+}
