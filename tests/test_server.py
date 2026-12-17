@@ -4,6 +4,7 @@ import asyncio
 import json
 import logging
 import subprocess
+import tomllib
 
 import server
 import yaml
@@ -198,3 +199,10 @@ def test_empty_options_that_need_a_value_get_the_default(data):
     assert (options["model"], options["repo_branch"]) == ("haiku", "main")
     assert options["instructions"] == ""
     assert options["confirm_tools"] == server.DEFAULTS["confirm_tools"]
+
+
+def test_app_integration_and_project_share_one_version():
+    config = yaml.safe_load((ROOT / "claude_voice" / "config.yaml").read_text())
+    manifest = json.loads((ROOT / "custom_components" / "claude_voice" / "manifest.json").read_text())
+    project = tomllib.loads((ROOT / "pyproject.toml").read_text())["project"]
+    assert config["version"] == manifest["version"] == project["version"] == server.VERSION

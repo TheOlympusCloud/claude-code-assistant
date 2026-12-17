@@ -1,6 +1,6 @@
 [project]
 name = "ha-claude-voice"
-version = "0.1.0"
+version = "0.2.0"
 description = "Claude Code as a Home Assistant conversation agent: add-on and integration"
 requires-python = ">=3.13"
 # Matches the add-on image: Debian trixie ships Python 3.13 and python3-aiohttp 3.11.16.

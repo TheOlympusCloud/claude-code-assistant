@@ -26,7 +26,7 @@ from aiohttp import ClientSession, ClientTimeout, web
 from gate import DEFAULT_CONFIRM, DEFAULT_DENY, is_affirmative
 from knowledge import Knowledge
 
-VERSION = "0.1.0"
+VERSION = "0.2.0"
 DATA = Path(os.environ.get("CLAUDE_VOICE_DATA", "/data"))
 HOST = os.environ.get("CLAUDE_VOICE_HOST", "127.0.0.1")
 PORT = int(os.environ.get("CLAUDE_VOICE_PORT", "8765"))

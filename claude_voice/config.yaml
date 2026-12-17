@@ -1,5 +1,5 @@
 name: Claude Voice
-version: "0.1.0"
+version: "0.2.0"
 slug: claude_voice
 description: Claude Code, signed in with a Claude subscription, as a fast conversation agent for Assist
 arch:
