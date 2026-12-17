@@ -450,9 +450,14 @@ def test_options_documented_and_consistent():
 
 def test_options_load_trims_and_keeps_defaults(tmp_path):
     (tmp_path / "options.json").write_text(
-        json.dumps({"instructions": "  Eres Hestia.  ", "language": "", "deny_tools": [" lock.* ", ""]})
+        json.dumps({"instructions": "  Eres la voz de la casa.  ", "language": "", "deny_tools": [" lock.* ", ""]})
     )
     opts = bridge.Options.load(tmp_path / "options.json")
-    assert (opts.instructions, opts.language, opts.voice, opts.deny_tools) == ("Eres Hestia.", "es-ES", "", ("lock.*",))
-    assert opts.prompt().endswith("\n\nEres Hestia.") and opts.text("failed").startswith("No he podido")
+    assert (opts.instructions, opts.language, opts.voice, opts.deny_tools) == (
+        "Eres la voz de la casa.",
+        "es-ES",
+        "",
+        ("lock.*",),
+    )
+    assert opts.prompt().endswith("\n\nEres la voz de la casa.") and opts.text("failed").startswith("No he podido")
     assert bridge.Options(language="en-GB").text("failed") == "I could not start live voice."
