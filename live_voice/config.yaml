@@ -1,5 +1,5 @@
 name: Live Voice
-version: "0.1.0"
+version: "0.1.1"
 slug: live_voice
 description: ChatGPT's live voice on an Echo, signed in with your ChatGPT account; speak to interrupt it
 arch:

@@ -32,7 +32,7 @@ from home import TOOLS, Home, HomeError
 from live import FRAME_BYTES, Call, CallError
 
 _LOGGER = logging.getLogger("live_voice")
-VERSION = "0.1.0"
+VERSION = "0.1.1"
 DATA = Path(os.environ.get("LIVE_VOICE_DATA", "/data"))
 PLUGIN = Path(os.environ.get("LIVE_VOICE_PLUGIN", "/app/plugin"))
 CODEX_BIN = os.environ.get("LIVE_VOICE_CODEX", "/usr/local/bin/codex-app-server")
