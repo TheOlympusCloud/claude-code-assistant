@@ -196,8 +196,11 @@ class Home:
             for entity in entities:
                 if entity not in states:
                     raise HomeError(f"{entity} is not available to the voice (not exposed to Assist, or refused)")
+                runs = f"{entity.split('.')[0]}.{service}"  # homeassistant.<service> runs <its domain>.<service>
                 if domain != entity.split(".")[0] and not (domain == "homeassistant" and service in GENERIC):
                     raise HomeError(f"{domain}.{service} does not act on {entity}")
+                if self.denied(runs):
+                    raise HomeError(f"{runs} is refused by the deny list")
             await self.call_service(domain, service, data, {"entity_id": entities})
             return {"done": f"{domain}.{service}", "entity_ids": entities}
         raise HomeError(f"no tool {name}")

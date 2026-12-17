@@ -298,6 +298,11 @@ async def test_tools_reach_only_exposed_entities_and_never_refused_ones(rig):
     for name, args in refused:
         with pytest.raises(home.HomeError):
             await h.run_tool(name, args)
+    h.deny = [*h.deny, "light.toggle"]  # homeassistant.toggle on a light runs light.toggle: refused too
+    with pytest.raises(home.HomeError, match="light.toggle is refused"):
+        await h.run_tool(
+            "call_service", {"domain": "homeassistant", "service": "toggle", "entity_ids": ["light.kitchen"]}
+        )
     done = [
         (c["domain"], c["service"], c["target"]) for c in r.ha.calls if c["domain"] not in ("persistent_notification",)
     ]
