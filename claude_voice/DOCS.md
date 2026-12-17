@@ -15,6 +15,9 @@ starts, Home Assistant offers the integration under **Settings > Devices & servi
 - **ha-mcp URL**: the HA-MCP Server's direct connect URL with host `127.0.0.1`. It is a credential.
 - **Ask before**: tools (`ha_restart`, `ha_config_remove_*`), services (`lock.*`) or entities
   (`switch.server_plug`) that need a spoken yes in the next message.
+- **Refuse**: same patterns, but refused outright: no yes allows them, and they win over **Ask
+  before**. Default: security settings (`ha_manage_security_policy`), developer tools (`ha_dev_*`)
+  and tools Claude would write for itself (`ha_manage_custom_tool`).
 - **Reply timeout**, **Still-working message**: when an answer takes longer, she says the message and
   the answer arrives later as the `claude_voice_reply` event (`text`, `conversation_id`, `device_id`).
 - **Error message**: said when Claude cannot answer.
@@ -22,6 +25,13 @@ starts, Home Assistant offers the integration under **Settings > Devices & servi
   repository Claude reads and updates. Without a deploy key its notes stay in the add-on.
 
 Restart the add-on after changing options.
+
+**Ask before** and **Refuse** guard against mistakes; they are not a wall. Their patterns ignore
+case and match the tool, the services a call runs, any entity id or service named anywhere in its
+arguments, and its areas, devices, floors and labels. A call by area, device, floor, label or `all`
+counts as reaching every entity of its domain (of every domain for `homeassistant.*`). An existing
+script, scene, group or template that reaches an entity without naming it is not seen: add
+`script.*` or `scene.*` to a list if those must not run by voice.
 
 ## Log
 

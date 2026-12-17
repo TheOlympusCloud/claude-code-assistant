@@ -23,7 +23,7 @@ from pathlib import Path
 from typing import Any
 
 from aiohttp import ClientSession, ClientTimeout, web
-from gate import DEFAULT_CONFIRM, is_affirmative
+from gate import DEFAULT_CONFIRM, DEFAULT_DENY, is_affirmative
 from knowledge import Knowledge
 
 VERSION = "0.1.0"
@@ -47,6 +47,7 @@ DEFAULTS: dict[str, Any] = {
     "instructions": "",
     "ha_mcp_url": "",
     "confirm_tools": DEFAULT_CONFIRM,
+    "deny_tools": DEFAULT_DENY,
     "reply_timeout": 25,
     "still_working_message": "Sigo con ello; te aviso cuando termine.",
     "error_message": "Lo siento, ahora mismo no puedo responder.",
@@ -73,6 +74,8 @@ your changes are committed and pushed after your reply."""
 CONFIRM_PROMPT = """Some tool calls need the user's spoken yes. When one is blocked with "Confirmation \
 required", ask in one short sentence; if the user's next message agrees, call the same tool again with \
 the same arguments."""
+
+DENY_PROMPT = """Calls blocked with "Refused" cannot be confirmed: do not ask, say you cannot do that."""
 
 _LOGGER = logging.getLogger("claude_voice")
 _TOKEN_LIKE = re.compile(r"sk-ant-[A-Za-z0-9_\-]+")
@@ -115,6 +118,7 @@ class Config:
         self.still_working = options["still_working_message"]
         self.error_message = options["error_message"]
         self.confirm = options["confirm_tools"]
+        self.deny = options["deny_tools"]
         repo = knowledge is not None and knowledge.ready
         ha_url = options["ha_mcp_url"].strip()
 
@@ -159,6 +163,8 @@ class Config:
             prompt.append(REPO_PROMPT)
         if self.confirm:
             prompt.append(CONFIRM_PROMPT)
+        if self.deny:
+            prompt.append(DENY_PROMPT)
         if allowed:
             args += ["--allowedTools", " ".join(allowed)]
         if options["instructions"].strip():
@@ -210,7 +216,9 @@ class Session:
         state_dir = DATA / "state"
         state_dir.mkdir(exist_ok=True)
         state = state_dir / f"{uuid.uuid4().hex}.json"
-        state.write_text(json.dumps({"confirm": config.confirm, "allowed": [], "pending": []}), encoding="utf-8")
+        state.write_text(
+            json.dumps({"deny": config.deny, "confirm": config.confirm, "allowed": [], "pending": []}), encoding="utf-8"
+        )
         proc = await asyncio.create_subprocess_exec(
             *config.args,
             cwd=str(config.cwd),
@@ -553,11 +561,12 @@ def create_app(options: dict[str, Any]) -> web.Application:
         app[KNOWLEDGE] = knowledge
         app[CONFIG] = config = Config(options, knowledge)
         _LOGGER.info(
-            "Claude token %s; model %s, effort %s; Home Assistant tools %s; %s confirmation patterns",
+            "Claude token %s; model %s, effort %s; Home Assistant tools %s; %s refusal and %s confirmation patterns",
             "configured" if config.token else "MISSING (run 'claude setup-token')",
             options["model"],
             options["effort"],
             "connected" if options["ha_mcp_url"].strip() else "not configured",
+            len(config.deny),
             len(config.confirm),
         )
         app[POOL] = Pool(config)

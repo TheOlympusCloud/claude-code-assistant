@@ -100,6 +100,7 @@ async def test_options_reach_claude_and_secrets_stay_where_they_belong(addon, da
     assert argv[argv.index("--permission-mode") + 1] == "dontAsk"
     assert "--restricted" in argv and "--dangerously-skip-permissions" not in argv
     assert "Llámame Pablo." in argv[argv.index("--system-prompt") + 1]
+    assert server.DENY_PROMPT in argv[argv.index("--system-prompt") + 1]
     assert argv[argv.index("--allowedTools") + 1] == "mcp__ha"
     mcp = json.loads((data / "mcp.json").read_text())
     assert mcp["mcpServers"]["ha"]["url"].endswith("/private_secretpath")
@@ -123,6 +124,18 @@ async def test_spoken_yes_allows_exactly_the_blocked_call(addon):
     # The yes covered one turn only.
     _, text, _ = await ask(client, headers, "tool:mcp__ha__ha_restart")
     assert text.startswith("BLOCKED")
+
+
+async def test_a_refused_call_stays_refused_after_a_spoken_yes(addon):
+    client, headers = await addon(
+        confirm_tools=["switch.*"], deny_tools=[*server.DEFAULTS["deny_tools"], "switch.sonoff_10027ba65e"]
+    )
+    plug = '{"domain": "switch", "service": "turn_off", "entity_id": "switch.sonoff_10027ba65e"}'
+    for call in ("tool:mcp__ha__ha_manage_security_policy", f"tool:mcp__ha__ha_call_service {plug}"):
+        _, text, _ = await ask(client, headers, call)
+        assert text.startswith("BLOCKED Refused")
+        _, text, _ = await ask(client, headers, f"Sí, hazlo {call}")
+        assert text.startswith("BLOCKED Refused")
 
 
 async def test_anything_but_a_plain_yes_cancels_the_pending_call(addon):
@@ -173,6 +186,7 @@ def test_config_yaml_defaults_match_the_code():
     config = yaml.safe_load((ROOT / "claude_voice" / "config.yaml").read_text())
     options = config["options"]
     assert options["confirm_tools"] == server.DEFAULTS["confirm_tools"]
+    assert options["deny_tools"] == server.DEFAULTS["deny_tools"]
     for key in ("model", "effort", "reply_timeout", "still_working_message", "error_message", "repo_branch"):
         assert options[key] == server.DEFAULTS[key], key
     assert set(config["schema"]) == set(server.DEFAULTS)

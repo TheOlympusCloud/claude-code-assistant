@@ -17,6 +17,9 @@ configuration:
   confirm_tools:
     name: Ask before
     description: Tools, services or entities (wildcards allowed) that need a spoken yes, e.g. ha_restart, lock.*, switch.server_plug.
+  deny_tools:
+    name: Refuse
+    description: Tools, services or entities (same patterns as Ask before) that are refused outright; no yes allows them, and they win over Ask before.
   reply_timeout:
     name: Reply timeout (seconds)
     description: After this, the assistant says the still-working message; the answer comes later as the claude_voice_reply event.

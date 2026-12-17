@@ -1,4 +1,4 @@
-"""Spoken confirmation: which calls need a yes, and what counts as one."""
+"""Spoken confirmation and refusal: which calls need a yes, which are refused, and what counts as a yes."""
 
 import json
 import os
@@ -7,7 +7,7 @@ import sys
 
 import pytest
 from conftest import ROOT
-from gate import DEFAULT_CONFIRM, is_affirmative, needs_confirmation
+from gate import DEFAULT_CONFIRM, DEFAULT_DENY, is_affirmative, matching_call
 
 HOOK = ROOT / "claude_voice" / "app" / "hook.py"
 
@@ -28,8 +28,8 @@ def test_not_yes(text):
 
 
 def test_direct_tool_and_proxy_need_the_same_yes():
-    direct = needs_confirmation(DEFAULT_CONFIRM, "mcp__ha__ha_config_remove_automation", {"identifier": "a1"})
-    proxied = needs_confirmation(
+    direct = matching_call(DEFAULT_CONFIRM, "mcp__ha__ha_config_remove_automation", {"identifier": "a1"})
+    proxied = matching_call(
         DEFAULT_CONFIRM,
         "mcp__ha__ha_call_delete_tool",
         {"name": "ha_config_remove_automation", "arguments": '{"identifier": "a1"}'},
@@ -38,17 +38,17 @@ def test_direct_tool_and_proxy_need_the_same_yes():
 
 
 def test_service_calls_match_on_service_and_entity():
-    unlock = needs_confirmation(
+    unlock = matching_call(
         DEFAULT_CONFIRM, "mcp__ha__ha_call_service", {"domain": "lock", "service": "unlock", "entity_id": "lock.front"}
     )
     assert unlock == "ha_call_service lock.front lock.unlock"
-    light = needs_confirmation(
+    light = matching_call(
         DEFAULT_CONFIRM,
         "mcp__ha__ha_call_service",
         {"domain": "light", "service": "turn_on", "entity_id": "light.desk"},
     )
     assert light is None
-    plug = needs_confirmation(
+    plug = matching_call(
         ["switch.server_*"],
         "mcp__ha__ha_call_service",
         {"domain": "switch", "service": "turn_off", "target": {"entity_id": ["switch.server_ups"]}},
@@ -57,7 +57,7 @@ def test_service_calls_match_on_service_and_entity():
 
 
 def test_bulk_control_is_looked_through():
-    key = needs_confirmation(
+    key = matching_call(
         DEFAULT_CONFIRM,
         "mcp__ha__ha_bulk_control",
         {"operations": [{"entity_id": "light.a", "action": "turn_on"}, {"entity_id": "lock.door", "action": "unlock"}]},
@@ -66,18 +66,90 @@ def test_bulk_control_is_looked_through():
 
 
 def test_a_yes_for_one_entity_does_not_cover_another():
-    one = needs_confirmation(
+    one = matching_call(
         DEFAULT_CONFIRM, "mcp__ha__ha_call_service", {"domain": "lock", "service": "unlock", "entity_id": "lock.front"}
     )
-    other = needs_confirmation(
+    other = matching_call(
         DEFAULT_CONFIRM, "mcp__ha__ha_call_service", {"domain": "lock", "service": "unlock", "entity_id": "lock.back"}
     )
     assert one != other
 
 
 def test_read_tools_pass():
-    assert needs_confirmation(DEFAULT_CONFIRM, "mcp__ha__ha_get_state", {"entity_id": "sensor.x"}) is None
-    assert needs_confirmation(DEFAULT_CONFIRM, "Read", {"file_path": "HOME.md"}) is None
+    assert matching_call(DEFAULT_CONFIRM, "mcp__ha__ha_get_state", {"entity_id": "sensor.x"}) is None
+    assert matching_call(DEFAULT_CONFIRM, "Read", {"file_path": "HOME.md"}) is None
+    assert matching_call(["lock.*"], "Read", {"file_path": "lock.md"}) is None  # a note, not an entity
+
+
+PLUG = "switch.sonoff_10027ba65e"
+
+
+@pytest.mark.parametrize(
+    "call",
+    [
+        {"domain": "switch", "service": "turn_off", "target": {"area_id": "studio"}},
+        {"domain": "switch", "service": "turn_off", "target": {"device_id": ["d1", "d2"]}},
+        {"domain": "switch", "service": "turn_off", "target": {"floor_id": "ground"}},
+        {"domain": "switch", "service": "turn_off", "label_id": "rack"},
+        {"domain": "switch", "service": "turn_off", "entity_id": "all"},
+        {"domain": "homeassistant", "service": "turn_off", "entity_id": "all"},
+        {"domain": "homeassistant", "service": "turn_off", "target": {"area_id": "studio"}},
+    ],
+)
+def test_calls_that_do_not_name_their_entities_reach_every_entity_of_their_domain(call):
+    assert matching_call([PLUG], "mcp__ha__ha_call_service", call)
+
+
+def test_wide_targets_stay_in_their_domain_and_each_needs_its_own_yes():
+    light = {"domain": "light", "service": "turn_off", "target": {"area_id": "studio"}}
+    assert matching_call([PLUG], "mcp__ha__ha_call_service", light) is None
+    studio = matching_call(
+        [PLUG], "mcp__ha__ha_call_service", {"domain": "switch", "service": "turn_off", "area_id": "studio"}
+    )
+    bedroom = matching_call(
+        [PLUG], "mcp__ha__ha_call_service", {"domain": "switch", "service": "turn_off", "area_id": "bedroom"}
+    )
+    assert studio and bedroom and studio != bedroom
+
+
+def test_bulk_control_by_area_reaches_every_domain():
+    call = {"operations": [{"area_id": "studio", "action": "turn_off"}]}
+    assert matching_call([PLUG], "mcp__ha__ha_bulk_control", call)
+
+
+SCRIPT_YAML = """sequence:
+  - action: switch.turn_off
+    target:
+      entity_id: Switch.Sonoff_10027BA65E
+"""
+
+
+@pytest.mark.parametrize(
+    "inner",
+    [
+        {"domain": "switch", "service": "turn_off", "entity_id": "Switch.Sonoff_10027BA65E"},
+        {"domain": "Switch", "service": "turn_off", "entity_id": "ALL"},
+        {
+            "ws_command": "call_service",
+            "data": {"domain": "switch", "service": "turn_off", "service_data": {"entity_id": PLUG}},
+        },
+        json.dumps({"script_id": "night", "config": SCRIPT_YAML}),
+    ],
+)
+def test_a_listed_entity_is_found_anywhere_in_a_call_whatever_its_case(inner):
+    name = "ha_config_set_script" if isinstance(inner, str) else "ha_call_service"
+    assert matching_call([PLUG], "mcp__ha__ha_call_write_tool", {"name": name, "arguments": inner})
+
+
+def test_patterns_and_tool_names_ignore_case():
+    assert matching_call(["SWITCH.sonoff_*"], "mcp__ha__ha_get_state", {"entity_id": PLUG})
+    assert matching_call(["ha_restart"], "mcp__ha__ha_call_write_tool", {"name": "HA_Restart"}) == "ha_restart"
+
+
+def test_refused_by_default_instead_of_asked():
+    for tool in ("ha_manage_security_policy", "ha_dev_manage_tools", "ha_manage_custom_tool"):
+        assert matching_call(DEFAULT_DENY, f"mcp__ha__{tool}", {})
+        assert matching_call(DEFAULT_CONFIRM, f"mcp__ha__{tool}", {}) is None
 
 
 def run_hook(state_file, tool, tool_input):
@@ -101,3 +173,38 @@ def test_hook_blocks_records_and_then_allows(tmp_path):
 def test_hook_without_state_blocks_everything(tmp_path):
     result = run_hook(tmp_path / "missing.json", "mcp__ha__ha_get_state", {})
     assert result.returncode == 2
+
+
+def test_hook_refusal_wins_over_confirmation_and_a_given_yes(tmp_path):
+    plug = {"domain": "switch", "service": "turn_off", "entity_id": "switch.sonoff_10027ba65e"}
+    key = "ha_call_service switch.sonoff_10027ba65e switch.turn_off"
+    state = tmp_path / "state.json"
+    state.write_text(
+        json.dumps({"confirm": ["switch.*"], "deny": ["switch.sonoff_10027ba65e"], "allowed": [key], "pending": []})
+    )
+    result = run_hook(state, "mcp__ha__ha_call_service", plug)
+    assert result.returncode == 2 and "Refused" in result.stderr
+    assert json.loads(state.read_text())["pending"] == []  # nothing to say yes to
+
+
+@pytest.mark.parametrize(
+    "call",
+    [
+        {"domain": "switch", "service": "turn_off", "target": {"area_id": "studio"}},
+        {"domain": "homeassistant", "service": "turn_off", "entity_id": "all"},
+    ],
+)
+def test_hook_refuses_calls_that_reach_a_refused_entity_without_naming_it(tmp_path, call):
+    state = tmp_path / "state.json"
+    state.write_text(json.dumps({"confirm": [], "deny": [PLUG], "allowed": [], "pending": []}))
+    result = run_hook(state, "mcp__ha__ha_call_service", call)
+    assert result.returncode == 2 and "Refused" in result.stderr
+
+
+@pytest.mark.parametrize("depth", [5_000, 200_000])  # too deep to walk, too deep to parse
+def test_hook_blocks_a_call_it_cannot_check(tmp_path, depth):
+    state = tmp_path / "state.json"
+    state.write_text(json.dumps({"confirm": [], "deny": [PLUG], "allowed": [], "pending": []}))
+    nested = "[" * depth + "]" * depth
+    result = run_hook(state, "mcp__ha__ha_call_service", {"domain": "switch", "service": "turn_off", "data": nested})
+    assert result.returncode == 2 and "could not check" in result.stderr

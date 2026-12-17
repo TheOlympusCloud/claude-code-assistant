@@ -25,8 +25,9 @@ Assist pipeline ──► integration custom_components/claude_voice (conversati
   allow-list: the ha-mcp tools (`mcp__ha`) and the file tools `Read, Glob, Grep, Edit, Write`,
   confined to the knowledge repository. There is no shell, no web access and no
   `--dangerously-skip-permissions`.
-- **Spoken confirmation.** A PreToolUse hook (`app/hook.py`, rules in `app/gate.py`) blocks calls
-  that match `confirm_tools` until the user says yes in the next message. ha-mcp's search proxies
+- **Spoken confirmation and refusal.** A PreToolUse hook (`app/hook.py`, rules in `app/gate.py`)
+  refuses calls that match `deny_tools`, whatever the user says, and blocks calls that match
+  `confirm_tools` until the user says yes in the next message. ha-mcp's search proxies
   (`ha_call_write_tool` and friends) are resolved to the tool they call.
 - **Knowledge repository.** Cloned into `/data/knowledge` at start and pulled before Claude reads or
   edits it (at most once a minute). After each turn that changed it, the add-on commits
@@ -56,7 +57,7 @@ Claude Code runs with `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1` and `DISABLE_
 ```
 claude_voice/                    add-on (config.yaml, Dockerfile, DOCS.md, translations)
   app/server.py                  HTTP API, sessions, timeouts
-  app/gate.py, app/hook.py       spoken confirmation
+  app/gate.py, app/hook.py       spoken confirmation and refusal
   app/knowledge.py               knowledge repository
 custom_components/claude_voice/  integration
 tests/                           add-on tests against a fake Claude Code (tests/fake_claude.py)

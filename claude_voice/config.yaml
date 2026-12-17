@@ -38,13 +38,14 @@ options:
     - "ha_manage_backup"
     - "ha_write_file"
     - "ha_config_set_yaml"
-    - "ha_manage_security_policy"
-    - "ha_dev_manage_*"
-    - "ha_manage_custom_tool"
     - "lock.*"
     - "alarm_control_panel.*"
     - "camera.*"
     - "ha_get_camera_image"
+  deny_tools:
+    - "ha_manage_security_policy"
+    - "ha_dev_*"
+    - "ha_manage_custom_tool"
   reply_timeout: 25
   still_working_message: "Sigo con ello; te aviso cuando termine."
   error_message: "Lo siento, ahora mismo no puedo responder."
@@ -60,6 +61,8 @@ schema:
   instructions: str
   ha_mcp_url: password
   confirm_tools:
+    - str
+  deny_tools:
     - str
   reply_timeout: int(5,120)
   still_working_message: str
