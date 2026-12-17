@@ -26,7 +26,7 @@ RATE = 16000
 FRAME_SAMPLES = 320
 FRAME_BYTES = FRAME_SAMPLES * 2
 SILENCE = bytes(FRAME_BYTES)
-IDLE_SECONDS = 45  # shortcut: a fixed silence after which the call ends; make it an option if 45 s is wrong
+IDLE_SECONDS = 45  # Silence after which the call ends; fixed, not an option.
 _NO_ACCESS = re.compile(r"status (401|403|404)\b|not entitled|not available|no access|upgrade", re.IGNORECASE)
 
 
@@ -39,7 +39,7 @@ class CallError(Exception):
 
 
 class MicTrack(MediaStreamTrack):
-    """The Echo's microphone as an audio track, paced by its own 20 ms clock: silence while no frame waits"""
+    """The Echo's microphone as an audio track, paced by its own 20 ms clock, silent while no frame waits."""
 
     kind = "audio"
 
@@ -68,7 +68,7 @@ class MicTrack(MediaStreamTrack):
 
 
 def thread_params(instructions: str, tools: list[dict]) -> dict:
-    """the delegated agent's thread: ephemeral, no shell, no files, no environments; only our tools act"""
+    """Return the agent's thread settings: ephemeral, no shell, files or environments; only our tools act."""
     return {
         "ephemeral": True,
         "environments": [],
@@ -113,7 +113,7 @@ class Call:
         self._active = 0.0
 
     async def start(self, timeout: float = 20) -> None:
-        """create the call; CallError when it does not come up"""
+        """Create the call; raise CallError when it does not come up."""
         loop = asyncio.get_running_loop()
         self.pc.addTrack(self.mic)
         self.pc.createDataChannel("oai-events").on("message", self._event)
@@ -154,7 +154,7 @@ class Call:
         self._tasks.append(asyncio.create_task(self._watch_idle()))
 
     def heard(self, pcm: bytes) -> None:
-        """one frame of the Echo's microphone"""
+        """Take one frame of the Echo's microphone."""
         self.mic.frames.append(pcm)
 
     def _speech(self) -> None:
@@ -197,7 +197,7 @@ class Call:
             self.ended.set()
 
     async def _play(self, track: MediaStreamTrack) -> None:
-        """the reply's audio, as 640-byte frames of 16 kHz mono, to the Echo"""
+        """Pass the reply's audio to the Echo as 640-byte frames of 16 kHz mono."""
         resampler = av.AudioResampler(format="s16", layout="mono", rate=RATE)
         pending = bytearray()
         try:

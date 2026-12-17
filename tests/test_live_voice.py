@@ -52,7 +52,7 @@ def tone(n: int) -> bytes:
 
 
 class FakeEcho:
-    """The plugin's side of a call, as main.c does it: the key line, then 20 ms frames both ways"""
+    """The plugin's side of a call, as main.c does it: the key line, then 20 ms frames both ways."""
 
     def __init__(self) -> None:
         self.port = 0

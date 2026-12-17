@@ -81,7 +81,7 @@ class Broker:
         self.sock.settimeout(5)
 
     def get(self):
-        """the next message but PONGs, as (type, id, body)"""
+        """Return the next message but PONGs, as (type, id, body)."""
         while True:
             d = self.sock.recv(32768)
             assert d, "the plugin closed its control socket"

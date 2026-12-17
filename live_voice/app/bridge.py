@@ -81,13 +81,12 @@ class Options:
     @classmethod
     def load(cls, path: Path) -> Options:
         raw = json.loads(path.read_text()) if path.exists() else {}
-        opts = cls(
+        return cls(
             instructions=str(raw.get("instructions") or "").strip(),
             language=str(raw.get("language") or "es-ES").strip(),
             voice=str(raw.get("voice") or "").strip(),
             deny_tools=tuple(str(p).strip() for p in raw.get("deny_tools", cls.deny_tools) if str(p).strip()),
         )
-        return opts
 
     def text(self, key: str) -> str:
         return MESSAGES.get(self.language.split("-")[0].lower(), MESSAGES["en"])[key]
@@ -135,7 +134,7 @@ def info(language: str) -> dict:
 
 
 class EchoLink:
-    """The plugin's connections: each must start with the key of a conversation that waits for it"""
+    """Accept the plugin's connections that start with the key of a conversation waiting for it."""
 
     def __init__(self) -> None:
         self._expected: dict[str, asyncio.Future] = {}
@@ -164,7 +163,7 @@ class EchoLink:
 
 
 class Speaker:
-    """The reply's frames to the Echo, one every 20 ms; what waits is dropped as soon as the user speaks"""
+    """Send the reply to the Echo one frame every 20 ms, and drop what waits as soon as the user speaks."""
 
     def __init__(self, writer: asyncio.StreamWriter) -> None:
         self.writer = writer
@@ -218,7 +217,7 @@ class Assistant:
         except HomeError as err:
             _LOGGER.info("Tool %s: refused (%s)", name, err)
             text = str(err)
-        except Exception as err:  # noqa: BLE001
+        except Exception as err:
             _LOGGER.warning("Tool %s: failed (%s)", name, type(err).__name__)
             text = "Home Assistant did not answer"
         return {"contentItems": [{"type": "inputText", "text": text}], "success": False}
@@ -236,7 +235,7 @@ class Assistant:
         await self.home.dismiss(NOTIFICATION)
 
     async def problem(self, log: str, note: str) -> None:
-        """one clear log line, and the same in Home Assistant's notifications"""
+        """Report a problem in one log line and in Home Assistant's notifications."""
         _LOGGER.error(log)
         await self.home.notify(NOTIFICATION, "Live Voice", note)
 
@@ -371,7 +370,7 @@ class Assistant:
 
 
 def plugin_package(data: Path, plugin: Path) -> tuple[Path, str]:
-    """the signed package (made again at each start, as the program may be new) and its key's fingerprint"""
+    """Sign the plugin's package (again at each start: the program may be new); return it and the key's fingerprint."""
     folder = data / "plugin"
     folder.mkdir(parents=True, exist_ok=True)
     secret, public = folder / "author.key", folder / "author.pub"
@@ -445,7 +444,7 @@ def page(assistant: Assistant) -> web.Application:
 
 
 async def supervisor_discovery(port: int) -> None:
-    """offer the Wyoming service to Home Assistant (Settings > Devices & services > Discovered)"""
+    """Offer the Wyoming service to Home Assistant (Settings > Devices & services > Discovered)."""
     token = os.environ.get("SUPERVISOR_TOKEN")
     if not token:
         return
@@ -461,7 +460,7 @@ async def supervisor_discovery(port: int) -> None:
         ):
             if resp.status >= 400:
                 _LOGGER.warning("Supervisor discovery answered %s", resp.status)
-    except Exception as err:  # noqa: BLE001
+    except Exception as err:
         _LOGGER.warning("Supervisor discovery failed: %s", type(err).__name__)
 
 
@@ -483,9 +482,9 @@ async def main() -> None:
 
     runner = web.AppRunner(page(assistant))
     await runner.setup()
-    await web.TCPSite(runner, "0.0.0.0", INGRESS_PORT).start()  # noqa: S104 (only the ingress proxy is served)
+    await web.TCPSite(runner, "0.0.0.0", INGRESS_PORT).start()  # Every address: only the ingress proxy is served.
     await asyncio.start_server(assistant.wyoming, "127.0.0.1", WYOMING_PORT)
-    await asyncio.start_server(echo.accept, "0.0.0.0", ECHO_PORT)  # noqa: S104 (the Echo is on the LAN)
+    await asyncio.start_server(echo.accept, "0.0.0.0", ECHO_PORT)  # Every address: the Echo is on the LAN.
 
     await supervisor_discovery(WYOMING_PORT)
     await codex.start(VERSION)

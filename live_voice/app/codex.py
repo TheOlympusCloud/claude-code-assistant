@@ -74,7 +74,7 @@ class Codex:
             task.cancel()
 
     def listen(self, listener: Listener) -> Callable[[], None]:
-        """call LISTENER(method, params) for each notification; returns the function that stops it"""
+        """Call LISTENER(method, params) for each notification; return the function that stops it."""
         self._listeners.add(listener)
         return lambda: self._listeners.discard(listener)
 
@@ -101,7 +101,7 @@ class Codex:
         return reply.get("result")
 
     async def wait_for(self, method: str, match: Callable[[dict], bool], timeout: float) -> dict:
-        """the params of the first METHOD notification that MATCH accepts"""
+        """Return the params of the first METHOD notification that MATCH accepts."""
         future = asyncio.get_running_loop().create_future()
 
         def listener(m: str, params: dict) -> None:
@@ -142,7 +142,7 @@ class Codex:
             _LOGGER.error("The Codex app server ended")
 
     async def _answer(self, message: dict) -> None:
-        """a request of the app server's: tool calls go to the tool handler, the rest are refused"""
+        """Answer a request of the app server's: tool calls go to the tool handler, the rest are refused."""
         reply: dict[str, Any] = {"id": message["id"]}
         if message["method"] == "item/tool/call" and self.tool_handler:
             reply["result"] = await self.tool_handler(message.get("params") or {})
@@ -163,7 +163,7 @@ class Codex:
 async def sign_in(
     codex: Codex, show: Callable[[str, str], Awaitable[None]], done: Callable[[], Awaitable[None]]
 ) -> dict:
-    """the signed-in ChatGPT account; until there is one, a device code after another (SHOW(url, code))"""
+    """Return the signed-in ChatGPT account; until there is one, show a device code after another."""
     while True:
         account = (await codex.request("account/read", {}))["account"]
         if account and account.get("type") == "chatgpt":
@@ -183,7 +183,7 @@ async def sign_in(
 
 
 async def set_voice(codex: Codex, voice: str) -> None:
-    """make VOICE the account's voice (it is ChatGPT's voice everywhere): GPT-Live takes no voice per call"""
+    """Make VOICE the account's voice, in every ChatGPT app: GPT-Live takes no voice per call."""
     settings = await codex.request("account/voiceSettings/read")
     names = [v["voice"] for v in settings.get("voices", [])]
     if voice not in names:

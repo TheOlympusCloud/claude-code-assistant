@@ -148,30 +148,30 @@ class Home:
                 "create",
                 {"notification_id": notification_id, "title": title, "message": message},
             )
-        except Exception as err:  # noqa: BLE001
+        except Exception as err:
             _LOGGER.warning("Could not show a notification in Home Assistant: %s", err)
 
     async def dismiss(self, notification_id: str) -> None:
         try:
             await self.call_service("persistent_notification", "dismiss", {"notification_id": notification_id})
-        except Exception:  # noqa: BLE001
+        except Exception:
             pass
 
     async def find_service(self, domain: str, suffix: str) -> str | None:
         names = sorted(n for n in (await self.request({"type": "get_services"})).get(domain, {}) if n.endswith(suffix))
         if len(names) > 1:
-            # shortcut: one Echo with the plugin; with several, pick the satellite that woke (Wyoming does not say)
+            # Wyoming does not say which satellite woke, so the first Echo is used.
             _LOGGER.warning("Several Echos have the live voice plugin; using %s", names[0])
         return names[0] if names else None
 
     async def _visible(self) -> dict[str, dict]:
-        """the exposed, not refused entities' states, by entity id"""
+        """Return the states of the exposed entities that are not refused, by entity id."""
         exposed = (await self.request({"type": "homeassistant/expose_entity/list"}))["exposed_entities"]
         allowed = {e for e, to in exposed.items() if to.get("conversation") and not self.denied(e)}
         return {s["entity_id"]: s for s in await self.request({"type": "get_states"}) if s["entity_id"] in allowed}
 
     async def run_tool(self, name: str, args: dict[str, Any]) -> Any:
-        """A tool call from the voice's agent: its JSON result, or HomeError with the reason"""
+        """Run a tool call of the voice's agent and return its JSON result; raise HomeError with the reason."""
         if self.denied(name):
             raise HomeError(f"{name} is refused by the deny list")
         states = await self._visible()
