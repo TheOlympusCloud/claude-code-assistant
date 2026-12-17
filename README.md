@@ -4,6 +4,10 @@ Claude Code as the conversation agent of a Home Assistant voice assistant, signe
 subscription (no API key), with the full ha-mcp tool set and a knowledge repository it can read and
 update. Installation: [INSTALL.md](INSTALL.md).
 
+The repository also holds **Live Voice** (`live_voice/`): ChatGPT's live voice on an Echo running
+echo-dot-assist, signed in with a ChatGPT account, that you interrupt by speaking. How it works:
+[live_voice/DOCS.md](live_voice/DOCS.md); installation: [live_voice/INSTALL.md](live_voice/INSTALL.md).
+
 ## How it works
 
 ```
@@ -49,6 +53,11 @@ Assist pipeline ──► integration custom_components/claude_voice (conversati
 | `supervisor` (internal) | start, late replies | discovery for the integration; `claude_voice_reply` event |
 | `deb.debian.org`, Docker Hub, `registry.npmjs.org` | image build only | base image, Debian packages, the pinned Claude Code binary |
 
+Live Voice connects to `chatgpt.com`, `auth.openai.com` and `api.openai.com` (the Codex app server: sign-in, live calls and the
+agent's turns), to OpenAI's media servers over WebRTC (UDP, no STUN server), to `supervisor` (Home Assistant's
+API, discovery), and accepts the Echo plugin on TCP 16900. Its image build downloads from `ziglang.org` and
+`github.com` (Zig and the Codex release).
+
 Claude Code runs with `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1` and `DISABLE_AUTOUPDATER=1`
 (no telemetry, error reporting or update checks) and `--strict-mcp-config` (no other MCP servers).
 
@@ -64,6 +73,12 @@ repository.yaml, hacs.json       app store and Marketplace entries for this repo
 tests/                           add-on tests against a fake Claude Code (tests/fake_claude.py)
 tools/measure_latency.py         time to first text at the add-on endpoint
 tools/e2e/                       helpers for a Home Assistant dev instance
+live_voice/                      Live Voice app (config.yaml, Dockerfile, DOCS.md, INSTALL.md)
+  app/bridge.py                  Wyoming service, the Echo's connection, conversations, download page
+  app/live.py, app/codex.py      the live call (WebRTC peer) and the Codex app server client
+  app/home.py                    Home Assistant tools, limited to entities exposed to Assist
+  plugin/                        the Echo plugin (C, hassmic's plugin SDK in plugin/sdk, MIT)
+tests/test_live_*.py             Live Voice against fake Home Assistant, Echo, plugin broker and app server
 ```
 
 ## Tests
@@ -73,6 +88,9 @@ uv sync
 uv run pytest
 uv run ruff check . && uv run ruff format --check .
 ```
+
+Live Voice's tests need a C compiler (the plugin's PC build) and build the Echo program too when `zig`
+0.13.0 is on `PATH`. Python is 3.13 with aiortc 1.11.0, PyAV 14.2.0 and pyOpenSSL 25.0.0, as in the app image.
 
 The tests run the add-on server against `tests/fake_claude.py`, which speaks Claude Code's
 stream-json protocol and runs the real hook, so they need no network and no Claude account.

@@ -1,0 +1,12 @@
+{ "id": "live-voice", "name": "Live voice", "version": 1, "version_name": "0.1.0",
+  "requires": {"core": 1, "call": 1, "net.server": 1, "ha.actions": 1},
+  "author": "Pablo Saura Sánchez", "source": "https://github.com/TheOlympusCloud/claude-code-assistant",
+  "description": "Opens a call from this Echo to the Live Voice app in Home Assistant, so ChatGPT's live voice hears you while it speaks and you can interrupt it.",
+  "models": ["*"], "memory_mb": 8, "threads": 1,
+  "capabilities": { "call": true,
+                    "net.server": [ { "setting": "server", "proto": "tcp", "ports": [16900] } ],
+                    "ha.actions": [ { "name": "talk", "label": "Talk", "calls": true,
+                                      "args": [ { "name": "key", "type": "string" } ] } ] },
+  "settings": [
+    { "name": "server", "label": "Home Assistant", "type": "host",
+      "help": "The address of the Home Assistant host that runs the Live Voice app, e.g. 192.168.1.10." } ] }

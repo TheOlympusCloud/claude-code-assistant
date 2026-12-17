@@ -3,11 +3,28 @@ name = "ha-claude-voice"
 version = "0.2.0"
 description = "Claude Code as a Home Assistant conversation agent: add-on and integration"
 requires-python = ">=3.13"
-# Matches the add-on image: Debian trixie ships Python 3.13 and python3-aiohttp 3.11.16.
-dependencies = ["aiohttp==3.11.16"]
+# Matches the app images: Debian trixie's Python 3.13 and python3-aiohttp 3.11.16; for Live Voice its
+# python3-aiortc 1.11.0, python3-av 14.2.0 and python3-openssl 25.0.0 (cryptography 44.0.0 is aiortc's floor;
+# Debian ships 43). pyOpenSSL 26 breaks aiortc 1.11's DTLS handshake.
+dependencies = [
+    "aiohttp==3.11.16",
+    "aioice==0.10.1",
+    "aiortc==1.11.0",
+    "av==14.2.0",
+    "cryptography==44.0.0",
+    "pyee==13.0.0",
+    "pylibsrtp==0.12.0",
+    "pyopenssl==25.0.0",
+]
 
 [dependency-groups]
-dev = ["pytest==8.4.2", "pytest-asyncio==1.2.0", "pyyaml==6.0.3", "ruff==0.14.10"]
+dev = [
+    "pytest==8.4.2",
+    "pytest-asyncio==1.2.0",
+    "pyyaml==6.0.3",
+    "ruff==0.14.10",
+    "wyoming==1.11.0",
+]
 
 [tool.uv]
 package = false
@@ -20,6 +37,7 @@ testpaths = ["tests"]
 [tool.ruff]
 line-length = 120
 target-version = "py313"
+extend-exclude = ["live_voice/plugin/sdk"]  # hassmic's plugin SDK, kept as its upstream wrote it
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP"]
