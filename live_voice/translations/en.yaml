@@ -1,0 +1,13 @@
+configuration:
+  instructions:
+    name: Instructions
+    description: Personality and house rules for the live voice, added to the built-in rules. Use Edit in YAML for several lines.
+  language:
+    name: Language
+    description: The language the voice speaks, as a language tag (es-ES, en-GB, ...).
+  voice:
+    name: Voice
+    description: Empty keeps your ChatGPT account's voice. A name (e.g. marin, cove) sets the account's voice, in every ChatGPT app.
+  deny_tools:
+    name: Refuse
+    description: Tools, services or entities (wildcards allowed) the voice may never use, e.g. lock.*, switch.server_plug.
