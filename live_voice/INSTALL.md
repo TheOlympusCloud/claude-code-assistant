@@ -44,7 +44,7 @@ Steps are marked **Owner** (sign-ins, and anything done at the Echo or on its se
 
 1. In Home Assistant, open the app's page (**Settings > Apps > Live Voice > Open web UI**). Select **Download the
    Echo plugin** (`live-voice-1.hmp`) and note the key it shows, e.g. `214b 552e d764 e024`.
-2. Open the Echo's settings page: its device page in Home Assistant > **Visit**, or `http://10.4.255.2:28931/`.
+2. Open the Echo's settings page: its device page in Home Assistant > **Visit**, or `http://<the Echo's IP>:28931/`.
 3. **Plugins** page:
    1. Switch on **Plugins**.
    2. Switch on **Community plugins** and confirm. (Every such plugin still needs the action button to install.)
@@ -78,7 +78,7 @@ Steps are marked **Owner** (sign-ins, and anything done at the Echo or on its se
 
 ## What changes on the Echo
 
-- **Nothing changes in ESPHome mode.** The first wake word, its assistant, the light ring and button entities,
+- **ESPHome mode stays.** The first wake word, its assistant, the light ring and button entities,
   Music Assistant, timers, announcements and Drop In stay as they are.
 - **Wake word 2 is taken** by the live voice.
 - **Plugins and Community plugins are on.** Any other community plugin or plugin from a file could then be
