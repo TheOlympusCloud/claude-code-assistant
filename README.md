@@ -60,6 +60,7 @@ claude_voice/                    add-on (config.yaml, Dockerfile, DOCS.md, trans
   app/gate.py, app/hook.py       spoken confirmation and refusal
   app/knowledge.py               knowledge repository
 custom_components/claude_voice/  integration
+repository.yaml, hacs.json       app store and Marketplace entries for this repository
 tests/                           add-on tests against a fake Claude Code (tests/fake_claude.py)
 tools/measure_latency.py         time to first text at the add-on endpoint
 tools/e2e/                       helpers for a Home Assistant dev instance
